@@ -128,7 +128,11 @@ def find_recent_swing_low(df: pd.DataFrame, idx: int = -1, window: int = 3, look
         if i - window < 0 or i + window >= end:
             continue
         left, right = lows[i - window:i], lows[i + 1:i + 1 + window]
-        if lows[i] <= left.min() and lows[i] <= right.min():
+        # Strict comparison: in a flat region every bar ties with its neighbours, so a
+        # non-strict test would flag every bar as a swing and return the flat price as a
+        # (bogus) turning point. Require a strict local minimum (matches the swing
+        # definition in src/engine/support_resistance.py).
+        if lows[i] < left.min() and lows[i] < right.min():
             return float(lows[i])
     return None
 
@@ -144,7 +148,9 @@ def find_recent_swing_high(df: pd.DataFrame, idx: int = -1, window: int = 3, loo
         if i - window < 0 or i + window >= end:
             continue
         left, right = highs[i - window:i], highs[i + 1:i + 1 + window]
-        if highs[i] >= left.max() and highs[i] >= right.max():
+        # Strict comparison: see find_recent_swing_low — a flat region must not be
+        # treated as a swing high. Require a strict local maximum.
+        if highs[i] > left.max() and highs[i] > right.max():
             return float(highs[i])
     return None
 

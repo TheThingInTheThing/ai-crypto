@@ -42,6 +42,32 @@ def test_swing_high_no_lookahead():
     print("test_swing_high_no_lookahead passed!")
 
 
+def test_flat_region_returns_no_swing():
+    # Issue #13: in a flat region every bar ties with its neighbours, so a non-strict
+    # comparison would flag every bar as a swing and return the flat price (100.0) as a
+    # bogus turning point. The strict comparison must return None.
+    lows = [100.0] * 10 + [90.0, 95.0, 96.0]
+    highs = [100.0] * 10 + [110.0, 105.0, 104.0]
+    df = pd.DataFrame({"low": lows, "high": highs})
+
+    sl = find_recent_swing_low(df, idx=9, window=2, lookback=50)
+    sh = find_recent_swing_high(df, idx=9, window=2, lookback=50)
+    assert sl is None, f"flat region produced bogus swing low {sl}"
+    assert sh is None, f"flat region produced bogus swing high {sh}"
+
+
+def test_genuine_swing_still_detected_after_flat_region():
+    # The same data must still surface the real turning point (90.0 at index 10) once
+    # there is enough right-side context to confirm it (end >= 13).
+    lows = [100.0] * 10 + [90.0, 95.0, 96.0]
+    highs = [100.0] * 10 + [110.0, 105.0, 104.0]
+    df = pd.DataFrame({"low": lows, "high": highs})
+    real = find_recent_swing_low(df, idx=13, window=2, lookback=50)
+    assert real == 90.0, f"expected genuine swing low 90.0, got {real}"
+
+
 if __name__ == "__main__":
     test_swing_low_no_lookahead()
     test_swing_high_no_lookahead()
+    test_flat_region_returns_no_swing()
+    test_genuine_swing_still_detected_after_flat_region()
